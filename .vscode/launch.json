@@ -1,0 +1,14 @@
+{
+  // Configuración para ejecutar Mis Gastos desde Visual Studio Code con F5.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Mis Gastos",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/app.py",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    }
+  ]
+}

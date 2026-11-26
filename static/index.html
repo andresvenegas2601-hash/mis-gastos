@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mis Gastos</title>
+  <style>
+    /* Paleta y estilos generales */
+    :root {
+      --fondo: #eef2f7;
+      --tarjeta: #ffffff;
+      --texto: #0f172a;
+      --suave: #64748b;
+      --borde: #e2e8f0;
+      --primario: #4f46e5;
+      --primario-oscuro: #4338ca;
+      --peligro: #dc2626;
+      --exito: #059669;
+      --sombra: 0 18px 40px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--texto);
+      background:
+        radial-gradient(circle at 12% 0%, rgba(99, 102, 241, 0.20), transparent 38%),
+        radial-gradient(circle at 92% 8%, rgba(14, 165, 233, 0.16), transparent 34%),
+        var(--fondo);
+    }
+
+    .contenedor { width: min(1120px, 92vw); margin: 0 auto; padding: 32px 0 56px; }
+
+    /* Encabezado */
+    .cabecera {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 20px; flex-wrap: wrap; margin-bottom: 26px;
+    }
+    .marca { display: flex; align-items: center; gap: 14px; }
+    .icono {
+      width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center;
+      font-size: 26px; color: white;
+      background: linear-gradient(135deg, #4f46e5, #0ea5e9);
+      box-shadow: 0 10px 24px rgba(79, 70, 229, 0.35);
+    }
+    h1 { margin: 0; font-size: 30px; letter-spacing: -0.5px; }
+    .subtitulo { margin: 4px 0 0; color: var(--suave); font-size: 14px; }
+    .etiqueta-api {
+      padding: 9px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      color: var(--primario-oscuro); background: #e0e7ff; border: 1px solid #c7d2fe;
+    }
+
+    /* Tarjetas y resumen */
+    .tarjeta {
+      background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 20px;
+      box-shadow: var(--sombra); padding: 24px;
+    }
+    .resumen { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 18px; margin-bottom: 24px; }
+    .tarjeta-resumen { position: relative; overflow: hidden; }
+    .tarjeta-resumen::after {
+      content: ""; position: absolute; right: -32px; top: -32px;
+      width: 120px; height: 120px; border-radius: 50%; background: #eef2ff;
+    }
+    .titulo-seccion { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--suave); font-weight: 700; }
+    .valor-grande { margin: 10px 0 0; font-size: 34px; font-weight: 800; letter-spacing: -1px; position: relative; z-index: 1; }
+    .valor-mediano { margin: 10px 0 0; font-size: 26px; font-weight: 800; }
+    .nota { margin: 6px 0 0; color: var(--suave); font-size: 13px; }
+    .barra-contenedor { margin-top: 16px; display: grid; gap: 10px; }
+    .barra-fila { display: grid; grid-template-columns: 110px 1fr 52px; gap: 10px; align-items: center; font-size: 13px; }
+    .barra-fondo { height: 9px; border-radius: 999px; background: #edf1f7; overflow: hidden; }
+    .barra-relleno { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #6366f1, #38bdf8); }
+    .barra-valor { text-align: right; color: var(--suave); font-variant-numeric: tabular-nums; }
+
+    /* Formulario */
+    .seccion-formulario { margin-bottom: 24px; }
+    .encabezado-tarjeta { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+    .encabezado-tarjeta h2 { margin: 0; font-size: 19px; }
+    .formulario { display: grid; grid-template-columns: 2fr 1fr 1.2fr 1.2fr auto; gap: 14px; align-items: end; }
+    .campo { display: grid; gap: 7px; }
+    .campo label { font-size: 13px; font-weight: 600; color: #334155; }
+    input, select {
+      width: 100%; padding: 11px 13px; border: 1px solid var(--borde); border-radius: 11px;
+      font: inherit; font-size: 14px; color: var(--texto); background: #f8fafc;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus {
+      outline: none; border-color: var(--primario);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15); background: white;
+    }
+
+    /* Botones */
+    button {
+      font: inherit; cursor: pointer; border: none; border-radius: 11px;
+      padding: 11px 17px; font-size: 14px; font-weight: 700;
+      transition: transform 0.12s, background 0.15s, box-shadow 0.15s;
+    }
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    .primario { color: white; background: var(--primario); box-shadow: 0 8px 18px rgba(79, 70, 229, 0.22); }
+    .primario:hover { background: var(--primario-oscuro); }
+    .secundario { color: #334155; background: #eef2f7; }
+    .secundario:hover { background: #e2e8f0; }
+    .peligro { color: white; background: var(--peligro); }
+    .peligro:hover { background: #b91c1c; }
+    .compacto { padding: 7px 11px; font-size: 12px; border-radius: 9px; }
+
+    /* Tabla */
+    .buscador { display: flex; align-items: center; gap: 10px; min-width: min(320px, 100%); }
+    .buscador input { background: white; }
+    .tabla-responsiva { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+    th, td { padding: 14px 12px; text-align: left; border-bottom: 1px solid var(--borde); font-size: 14px; }
+    th { color: var(--suave); font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; }
+    tbody tr:hover { background: #f8fafc; }
+    tbody tr:last-child td { border-bottom: none; }
+    .descripcion { font-weight: 600; display: block; }
+    .id-gasto { color: #94a3b8; font-size: 11px; }
+    .monto { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .acciones { display: flex; gap: 8px; }
+    .vacio { text-align: center; color: var(--suave); padding: 36px 12px; }
+    .chip { display: inline-block; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; text-transform: capitalize; }
+    .cat-comida { background: #fef3c7; color: #b45309; }
+    .cat-transporte { background: #dbeafe; color: #1d4ed8; }
+    .cat-estudio { background: #ede9fe; color: #6d28d9; }
+    .cat-ocio { background: #fce7f3; color: #be185d; }
+    .cat-otros { background: #e2e8f0; color: #475569; }
+
+    /* Avisos y ventana emergente */
+    .aviso { margin-bottom: 20px; padding: 13px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; }
+    .aviso.exito { color: #065f46; background: #d1fae5; border: 1px solid #a7f3d0; }
+    .aviso.error { color: #991b1b; background: #fee2e2; border: 1px solid #fecaca; }
+    .oculto { display: none !important; }
+    .fondo-modal {
+      position: fixed; inset: 0; z-index: 10; display: grid; place-items: center;
+      padding: 20px; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px);
+    }
+    .modal { width: min(480px, 100%); background: white; border-radius: 20px; padding: 26px; box-shadow: 0 30px 70px rgba(0, 0, 0, 0.25); }
+    .modal h2 { margin: 0 0 6px; font-size: 21px; }
+    .modal .formulario-modal { display: grid; gap: 14px; margin-top: 20px; }
+    .botones-modal { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+
+    @media (max-width: 900px) {
+      .resumen { grid-template-columns: 1fr 1fr; }
+      .formulario { grid-template-columns: 1fr 1fr; }
+      .formulario button { grid-column: 1 / -1; }
+    }
+    @media (max-width: 600px) {
+      .resumen, .formulario { grid-template-columns: 1fr; }
+      .barra-fila { grid-template-columns: 90px 1fr 46px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="contenedor">
+    <header class="cabecera">
+      <div class="marca">
+        <div class="icono" aria-hidden="true">💸</div>
+        <div>
+          <h1>Mis Gastos</h1>
+          <p class="subtitulo">Registra tus gastos y descubre en qué se va tu dinero.</p>
+        </div>
+      </div>
+      <span class="etiqueta-api">API REST · Python + SQLite</span>
+    </header>
+
+    <div id="aviso" class="aviso oculto" role="status" aria-live="polite"></div>
+
+    <section class="resumen" aria-label="Resumen de gastos">
+      <div class="tarjeta tarjeta-resumen">
+        <p class="titulo-seccion">Total gastado</p>
+        <p id="resumen-total" class="valor-grande">0,00</p>
+        <p class="nota">Suma de todos tus registros</p>
+      </div>
+      <div class="tarjeta tarjeta-resumen">
+        <p class="titulo-seccion">Gastos registrados</p>
+        <p id="resumen-cantidad" class="valor-mediano">0</p>
+        <p class="nota">Movimientos en la base de datos</p>
+      </div>
+      <div class="tarjeta tarjeta-resumen">
+        <p class="titulo-seccion">Categoría con más gasto</p>
+        <p id="resumen-categoria" class="valor-mediano">—</p>
+        <div id="barras-categorias" class="barra-contenedor"></div>
+      </div>
+    </section>
+
+    <section class="tarjeta seccion-formulario">
+      <div class="encabezado-tarjeta">
+        <div>
+          <h2>Nuevo gasto</h2>
+          <p class="nota">Completa los campos y guárdalo en tu resumen.</p>
+        </div>
+      </div>
+      <form id="formulario-gasto" class="formulario" novalidate>
+        <div class="campo">
+          <label for="descripcion">Descripción</label>
+          <input id="descripcion" name="descripcion" type="text" maxlength="100" placeholder="Ej. Almuerzo" required>
+        </div>
+        <div class="campo">
+          <label for="monto">Monto</label>
+          <input id="monto" name="monto" type="number" min="0.01" step="0.01" placeholder="0,00" required>
+        </div>
+        <div class="campo">
+          <label for="categoria">Categoría</label>
+          <select id="categoria" name="categoria" required>
+            <option value="comida">Comida</option>
+            <option value="transporte">Transporte</option>
+            <option value="estudio">Estudio</option>
+            <option value="ocio">Ocio</option>
+            <option value="otros">Otros</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="fecha">Fecha</label>
+          <input id="fecha" name="fecha" type="date" required>
+        </div>
+        <button class="primario" type="submit">Guardar gasto</button>
+      </form>
+    </section>
+
+    <section class="tarjeta">
+      <div class="encabezado-tarjeta">
+        <div>
+          <h2>Mis gastos</h2>
+          <p class="nota">Edita o elimina cualquier registro.</p>
+        </div>
+        <div class="buscador">
+          <input id="buscador" type="search" placeholder="Buscar por descripción..." aria-label="Buscar gastos">
+        </div>
+      </div>
+      <div class="tabla-responsiva">
+        <table>
+          <thead>
+            <tr>
+              <th>Descripción</th>
+              <th>Categoría</th>
+              <th>Fecha</th>
+              <th>Monto</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="cuerpo-tabla"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Ventana emergente para editar un gasto -->
+  <div id="modal" class="fondo-modal oculto" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+    <div class="modal">
+      <h2 id="modal-titulo">Editar gasto</h2>
+      <p class="nota">Actualiza los datos y guarda los cambios.</p>
+      <form id="formulario-edicion" class="formulario-modal" novalidate>
+        <input id="editar-id" type="hidden">
+        <div class="campo">
+          <label for="editar-descripcion">Descripción</label>
+          <input id="editar-descripcion" type="text" maxlength="100" required>
+        </div>
+        <div class="campo">
+          <label for="editar-monto">Monto</label>
+          <input id="editar-monto" type="number" min="0.01" step="0.01" required>
+        </div>
+        <div class="campo">
+          <label for="editar-categoria">Categoría</label>
+          <select id="editar-categoria" required>
+            <option value="comida">Comida</option>
+            <option value="transporte">Transporte</option>
+            <option value="estudio">Estudio</option>
+            <option value="ocio">Ocio</option>
+            <option value="otros">Otros</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="editar-fecha">Fecha</label>
+          <input id="editar-fecha" type="date" required>
+        </div>
+        <div class="botones-modal">
+          <button id="cancelar-edicion" class="secundario" type="button">Cancelar</button>
+          <button class="primario" type="submit">Guardar cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    "use strict";
+
+    // Referencias a los elementos de la página.
+    const aviso = document.getElementById("aviso");
+    const formulario = document.getElementById("formulario-gasto");
+    const formularioEdicion = document.getElementById("formulario-edicion");
+    const cuerpoTabla = document.getElementById("cuerpo-tabla");
+    const buscador = document.getElementById("buscador");
+    const modal = document.getElementById("modal");
+    const fechaActual = document.getElementById("fecha");
+
+    const formatoNumero = new Intl.NumberFormat("es-ES", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+
+    const estado = { gastos: [], editandoId: null };
+    let temporizadorBusqueda = null;
+    let temporizadorAviso = null;
+
+    // Escapa cualquier texto antes de insertarlo en HTML para evitar inyecciones.
+    function escapeHtml(valor) {
+      const reemplazos = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+      return String(valor ?? "").replace(/[&<>"']/g, (caracter) => reemplazos[caracter]);
+    }
+
+    function formatearNumero(valor) {
+      return formatoNumero.format(Number(valor) || 0);
+    }
+
+    // Devuelve la fecha de hoy en formato AAAA-MM-DD sin desfase de zona horaria.
+    function fechaHoy() {
+      const ahora = new Date();
+      return new Date(ahora.getTime() - ahora.getTimezoneOffset() * 60000)
+        .toISOString().slice(0, 10);
+    }
+
+    // Muestra un mensaje de éxito o error al usuario.
+    function mostrarAviso(mensaje, tipo) {
+      aviso.textContent = mensaje;
+      aviso.className = "aviso " + tipo;
+      clearTimeout(temporizadorAviso);
+      temporizadorAviso = setTimeout(() => aviso.classList.add("oculto"), 5000);
+    }
+
+    // Único punto de acceso a la API: convierte errores HTTP en excepciones legibles.
+    async function pedir(ruta, opciones = {}) {
+      const { headers = {}, ...resto } = opciones;
+      let respuesta;
+      try {
+        respuesta = await fetch("/api" + ruta, {
+          ...resto,
+          headers: { "Content-Type": "application/json", ...headers }
+        });
+      } catch (error) {
+        throw new Error("No se pudo conectar con el servidor.");
+      }
+      let datos = null;
+      try {
+        datos = await respuesta.json();
+      } catch (error) {
+        datos = null;
+      }
+      if (!respuesta.ok) {
+        throw new Error((datos && datos.error) || "Error " + respuesta.status);
+      }
+      return datos;
+    }
+
+    // Dibuja las tarjetas de resumen y las barras por categoría.
+    function renderResumen(resumen) {
+      document.getElementById("resumen-total").textContent = formatearNumero(resumen.total);
+      document.getElementById("resumen-cantidad").textContent = String(resumen.cantidad);
+
+      const entradas = Object.entries(resumen.por_categoria);
+      const favorita = entradas.reduce(
+        (mejor, actual) => (actual[1] > mejor[1] ? actual : mejor),
+        ["", 0]
+      );
+      document.getElementById("resumen-categoria").textContent =
+        favorita[1] > 0 ? favorita[0] : "—";
+
+      const contenedor = document.getElementById("barras-categorias");
+      contenedor.replaceChildren();
+      entradas.forEach(([categoria, subtotal]) => {
+        const fila = document.createElement("div");
+        fila.className = "barra-fila";
+
+        const nombre = document.createElement("span");
+        nombre.textContent = categoria;
+        const fondo = document.createElement("div");
+        fondo.className = "barra-fondo";
+        const relleno = document.createElement("div");
+        relleno.className = "barra-relleno";
+        const porcentaje = resumen.total > 0 ? (subtotal / resumen.total) * 100 : 0;
+        relleno.style.width = (subtotal > 0 ? Math.max(porcentaje, 3) : 0).toFixed(1) + "%";
+        fondo.appendChild(relleno);
+        const valor = document.createElement("span");
+        valor.className = "barra-valor";
+        valor.textContent = formatearNumero(subtotal);
+
+        fila.append(nombre, fondo, valor);
+        contenedor.appendChild(fila);
+      });
+    }
+
+    // Clase CSS de cada categoría para colorear la etiqueta de la tabla.
+    function claseCategoria(categoria) {
+      const permitidas = ["comida", "transporte", "estudio", "ocio", "otros"];
+      return permitidas.includes(categoria) ? "cat-" + categoria : "cat-otros";
+    }
+
+    // Dibuja la tabla; todo dato variable pasa por escapeHtml.
+    function renderTabla(gastos) {
+      if (gastos.length === 0) {
+        cuerpoTabla.innerHTML = '<tr><td class="vacio" colspan="5">No hay gastos que coincidan con la búsqueda.</td></tr>';
+        return;
+      }
+      cuerpoTabla.innerHTML = gastos.map((gasto) => `
+        <tr>
+          <td>
+            <span class="descripcion">${escapeHtml(gasto.descripcion)}</span>
+            <span class="id-gasto">#${escapeHtml(gasto.id)}</span>
+          </td>
+          <td><span class="chip ${claseCategoria(gasto.categoria)}">${escapeHtml(gasto.categoria)}</span></td>
+          <td>${escapeHtml(gasto.fecha)}</td>
+          <td class="monto">${escapeHtml(formatearNumero(gasto.monto))}</td>
+          <td>
+            <div class="acciones">
+              <button class="secundario compacto" type="button" data-accion="editar" data-id="${escapeHtml(gasto.id)}">Editar</button>
+              <button class="peligro compacto" type="button" data-accion="eliminar" data-id="${escapeHtml(gasto.id)}">Eliminar</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    // Consulta la lista (con filtro) y el resumen, y actualiza la interfaz.
+    async function cargarDatos() {
+      try {
+        const buscar = encodeURIComponent(buscador.value.trim());
+        const [gastos, resumen] = await Promise.all([
+          pedir("/gastos?buscar=" + buscar),
+          pedir("/resumen")
+        ]);
+        estado.gastos = gastos;
+        renderTabla(gastos);
+        renderResumen(resumen);
+      } catch (error) {
+        mostrarAviso(error.message, "error");
+      }
+    }
+
+    // Lee un formulario y construye el objeto que espera la API.
+    function datosDelFormulario(prefijo) {
+      return {
+        descripcion: document.getElementById(prefijo + "descripcion").value.trim(),
+        monto: Number(document.getElementById(prefijo + "monto").value),
+        categoria: document.getElementById(prefijo + "categoria").value,
+        fecha: document.getElementById(prefijo + "fecha").value
+      };
+    }
+
+    // Crea un gasto nuevo mediante POST.
+    formulario.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      try {
+        await pedir("/gastos", {
+          method: "POST",
+          body: JSON.stringify(datosDelFormulario(""))
+        });
+        formulario.reset();
+        fechaActual.value = fechaHoy();
+        await cargarDatos();
+        mostrarAviso("Gasto guardado correctamente.", "exito");
+      } catch (error) {
+        mostrarAviso(error.message, "error");
+      }
+    });
+
+    formulario.addEventListener("reset", () => {
+      setTimeout(() => { fechaActual.value = fechaHoy(); }, 0);
+    });
+
+    // Abre la ventana emergente con los datos del gasto elegido.
+    async function abrirEdicion(id) {
+      try {
+        const gasto = await pedir("/gastos/" + encodeURIComponent(id));
+        estado.editandoId = gasto.id;
+        document.getElementById("editar-id").value = gasto.id;
+        document.getElementById("editar-descripcion").value = gasto.descripcion;
+        document.getElementById("editar-monto").value = gasto.monto;
+        document.getElementById("editar-categoria").value = gasto.categoria;
+        document.getElementById("editar-fecha").value = gasto.fecha;
+        modal.classList.remove("oculto");
+        document.getElementById("editar-descripcion").focus();
+      } catch (error) {
+        mostrarAviso(error.message, "error");
+      }
+    }
+
+    function cerrarEdicion() {
+      modal.classList.add("oculto");
+      estado.editandoId = null;
+    }
+
+    document.getElementById("cancelar-edicion").addEventListener("click", cerrarEdicion);
+    modal.addEventListener("click", (evento) => {
+      if (evento.target === modal) cerrarEdicion();
+    });
+    document.addEventListener("keydown", (evento) => {
+      if (evento.key === "Escape" && !modal.classList.contains("oculto")) cerrarEdicion();
+    });
+
+    // Guarda los cambios del gasto editado mediante PUT.
+    formularioEdicion.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      if (estado.editandoId === null) return;
+      try {
+        await pedir("/gastos/" + encodeURIComponent(estado.editandoId), {
+          method: "PUT",
+          body: JSON.stringify(datosDelFormulario("editar-"))
+        });
+        cerrarEdicion();
+        await cargarDatos();
+        mostrarAviso("Gasto actualizado correctamente.", "exito");
+      } catch (error) {
+        mostrarAviso(error.message, "error");
+      }
+    });
+
+    // Elimina un gasto tras la confirmación del usuario.
+    async function eliminarGasto(id) {
+      const gasto = estado.gastos.find((item) => String(item.id) === String(id));
+      const nombre = gasto ? gasto.descripcion : "este gasto";
+      if (!confirm('¿Eliminar el gasto "' + nombre + '"? Esta acción no se puede deshacer.')) return;
+      try {
+        await pedir("/gastos/" + encodeURIComponent(id), { method: "DELETE" });
+        await cargarDatos();
+        mostrarAviso("Gasto eliminado correctamente.", "exito");
+      } catch (error) {
+        mostrarAviso(error.message, "error");
+      }
+    }
+
+    // Un solo controlador para los botones de la tabla.
+    cuerpoTabla.addEventListener("click", (evento) => {
+      const boton = evento.target.closest("button[data-accion]");
+      if (!boton) return;
+      if (boton.dataset.accion === "editar") abrirEdicion(boton.dataset.id);
+      if (boton.dataset.accion === "eliminar") eliminarGasto(boton.dataset.id);
+    });
+
+    // Búsqueda con pequeña espera para no consultar en cada tecla.
+    buscador.addEventListener("input", () => {
+      clearTimeout(temporizadorBusqueda);
+      temporizadorBusqueda = setTimeout(cargarDatos, 250);
+    });
+
+    // Arranque de la página.
+    fechaActual.value = fechaHoy();
+    cargarDatos();
+  </script>
+</body>
+</html>
