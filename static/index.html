@@ -76,6 +76,13 @@
       clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
       box-shadow: inset 0 0 14px rgba(255, 43, 214, 0.15), 0 0 16px rgba(255, 43, 214, 0.2);
     }
+    .cabecera-derecha { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .campo-moneda { display: grid; gap: 5px; }
+    .campo-moneda label {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 1.5px; color: var(--cian);
+    }
+    .campo-moneda select { min-width: 230px; font-size: 12px; }
 
     /* Paneles y resumen */
     .tarjeta {
@@ -311,7 +318,13 @@
           <p class="subtitulo">Registra gastos y rastrea tus créditos por categoría.</p>
         </div>
       </div>
-      <span class="etiqueta-api">Sistema online · Python + SQLite</span>
+      <div class="cabecera-derecha">
+        <div class="campo-moneda">
+          <label for="moneda">Moneda</label>
+          <select id="moneda" title="Cambia el formato y el símbolo; no convierte los montos" aria-label="Moneda para mostrar los importes"></select>
+        </div>
+        <span class="etiqueta-api">Sistema online · Python + SQLite</span>
+      </div>
     </header>
 
     <div id="aviso" class="aviso oculto" role="status" aria-live="polite"></div>
@@ -464,13 +477,15 @@
     const buscador = document.getElementById("buscador");
     const modal = document.getElementById("modal");
     const fechaActual = document.getElementById("fecha");
+    const selectorMoneda = document.getElementById("moneda");
 
     const formatoNumero = new Intl.NumberFormat("es-ES", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
     });
+    let formateador = formatoNumero;
 
-    const estado = { gastos: [], editandoId: null };
+    const estado = { gastos: [], resumen: null, editandoId: null, moneda: "" };
     const COLORES = {
       comida: "#c6ff00",
       transporte: "#00f0ff",
@@ -488,7 +503,75 @@
     }
 
     function formatearNumero(valor) {
-      return formatoNumero.format(Number(valor) || 0);
+      return formateador.format(Number(valor) || 0);
+    }
+
+    // Devuelve los códigos ISO 4217 que el navegador conoce (todas las monedas).
+    function obtenerCodigosMoneda() {
+      try {
+        if (typeof Intl.supportedValuesOf === "function") {
+          return Intl.supportedValuesOf("currency");
+        }
+      } catch (error) {
+        // Algunos navegadores antiguos no reconocen supportedValuesOf.
+      }
+      return ["USD", "EUR", "COP", "MXN", "ARS", "CLP", "PEN", "BRL", "CAD", "AUD",
+        "GBP", "JPY", "CHF", "CNY", "INR", "KRW", "SGD", "HKD", "ZAR", "UYU"];
+    }
+
+    // Llena el selector con "Sin moneda" y todas las divisas disponibles.
+    function poblarMonedas() {
+      let nombres = null;
+      try {
+        nombres = new Intl.DisplayNames(["es"], { type: "currency" });
+      } catch (error) {
+        nombres = null;
+      }
+
+      selectorMoneda.replaceChildren();
+      const sinMoneda = document.createElement("option");
+      sinMoneda.value = "";
+      sinMoneda.textContent = "Sin moneda (solo número)";
+      selectorMoneda.appendChild(sinMoneda);
+
+      obtenerCodigosMoneda().forEach((codigo) => {
+        const opcion = document.createElement("option");
+        opcion.value = codigo;
+        opcion.textContent = nombres ? `${codigo} · ${nombres.of(codigo)}` : codigo;
+        selectorMoneda.appendChild(opcion);
+      });
+
+      let guardada = "";
+      try {
+        guardada = localStorage.getItem("mis-gastos-moneda") || "";
+      } catch (error) {
+        guardada = "";
+      }
+      const existe = Array.from(selectorMoneda.options).some((opcion) => opcion.value === guardada);
+      selectorMoneda.value = existe ? guardada : "";
+      aplicarMoneda(selectorMoneda.value);
+    }
+
+    // Aplica el formato de la moneda elegida y redibuja los importes ya cargados.
+    function aplicarMoneda(codigo) {
+      estado.moneda = codigo;
+      try {
+        formateador = codigo
+          ? new Intl.NumberFormat("es-ES", { style: "currency", currency: codigo })
+          : formatoNumero;
+      } catch (error) {
+        formateador = formatoNumero;
+      }
+      try {
+        localStorage.setItem("mis-gastos-moneda", codigo);
+      } catch (error) {
+        // Si el almacenamiento no está disponible, la selección sigue funcionando.
+      }
+      if (estado.resumen) {
+        renderLista(estado.gastos);
+        renderGraficas(estado.gastos);
+        renderResumen(estado.resumen);
+      }
     }
 
     // Devuelve la fecha de hoy en formato AAAA-MM-DD sin desfase de zona horaria.
@@ -706,6 +789,7 @@
           pedir("/resumen")
         ]);
         estado.gastos = gastos;
+        estado.resumen = resumen;
         renderLista(gastos);
         renderGraficas(gastos);
         renderResumen(resumen);
@@ -821,7 +905,9 @@
     });
 
     // Arranque de la página.
+    selectorMoneda.addEventListener("change", (evento) => aplicarMoneda(evento.target.value));
     fechaActual.value = fechaHoy();
+    poblarMonedas();
     cargarDatos();
   </script>
 </body>

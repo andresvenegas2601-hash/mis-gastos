@@ -19,6 +19,8 @@ ejemplo. Para detener el servidor pulsa `Ctrl + C`.
 
 No hay que instalar nada: no se usa `pip install`.
 
+El selector **Moneda** cambia el símbolo y el formato de todos los importes (dólares, pesos y todas las divisas ISO que reconozca el navegador). No convierte los montos ni consulta tasas de cambio; la elección se recuerda en el navegador.
+
 ## Ver en GitHub y ejecutar desde Visual Studio Code
 
 Repositorio público: <https://github.com/andresvenegas2601-hash/mis-gastos>
@@ -43,7 +45,7 @@ libre, por lo que no modifican tus datos reales.
 | `database.py` | Crea `datos.db`, la tabla `gastos` y carga los ejemplos. |
 | `services.py` | Validaciones, operaciones CRUD y resumen. Usa SQL con `?`. |
 | `app.py` | Servidor HTTP: página en `/` y API REST en `/api`. |
-| `static/index.html` | Interfaz cyberpunk: formulario, búsqueda, resumen y panel plegable con pestañas **Gastos** (lista vertical) y **Gráficas** (dona y barras). |
+| `static/index.html` | Interfaz cyberpunk: formulario, búsqueda, resumen, selector de moneda y panel plegable con pestañas **Gastos** (lista vertical) y **Gráficas** (dona y barras). |
 | `test_app.py` | Pruebas de servicios y de la API con `unittest`. |
 
 ## Entidad Gasto
