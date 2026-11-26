@@ -43,7 +43,7 @@ libre, por lo que no modifican tus datos reales.
 | `database.py` | Crea `datos.db`, la tabla `gastos` y carga los ejemplos. |
 | `services.py` | Validaciones, operaciones CRUD y resumen. Usa SQL con `?`. |
 | `app.py` | Servidor HTTP: página en `/` y API REST en `/api`. |
-| `static/index.html` | Interfaz de usuario: formulario, tabla, búsqueda y resumen. |
+| `static/index.html` | Interfaz cyberpunk: formulario, búsqueda, resumen y panel plegable con pestañas **Gastos** (lista vertical) y **Gráficas** (dona y barras). |
 | `test_app.py` | Pruebas de servicios y de la API con `unittest`. |
 
 ## Entidad Gasto

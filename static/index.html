@@ -168,7 +168,6 @@
 
     /* Tabla */
     .buscador { display: flex; align-items: center; gap: 10px; min-width: min(320px, 100%); }
-    .tabla-responsiva { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; margin-top: 6px; }
     th, td { padding: 14px 12px; text-align: left; border-bottom: 1px solid rgba(0, 240, 255, 0.16); font-size: 13px; }
     th { color: var(--cian); font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; }
@@ -216,6 +215,75 @@
     .modal .formulario-modal { display: grid; gap: 14px; margin-top: 20px; }
     .botones-modal { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
 
+    .controles-datos { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    /* Panel plegable y pestañas */
+    #panel-datos.cerrado { display: none; }
+    .pestanas {
+      display: flex; gap: 8px; margin: 4px 0 18px;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.22);
+    }
+    .pestana { color: var(--suave); background: transparent; border-color: transparent; }
+    .pestana.activa {
+      color: var(--cian); background: rgba(0, 240, 255, 0.10);
+      border-color: var(--cian); box-shadow: 0 0 14px rgba(0, 240, 255, 0.22);
+    }
+
+    /* Lista vertical de gastos */
+    .lista-gastos { display: grid; gap: 12px; }
+    .gasto-item {
+      display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; padding: 16px;
+      border: 1px solid rgba(0, 240, 255, 0.22); background: rgba(3, 6, 16, 0.65);
+      clip-path: polygon(0 10px, 10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px));
+    }
+    .gasto-titulo { font-size: 16px; font-weight: 700; color: var(--texto); overflow-wrap: anywhere; }
+    .gasto-id { color: #5c728a; font-size: 10px; letter-spacing: 1px; margin-left: 8px; }
+    .gasto-meta { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 9px; font-size: 12px; color: var(--suave); }
+    .gasto-monto {
+      font-size: 21px; font-weight: 800; color: var(--lima);
+      text-shadow: 0 0 12px rgba(198, 255, 0, 0.4); white-space: nowrap;
+    }
+    .gasto-acciones { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+    .lista-vacia { text-align: center; padding: 34px 12px; color: var(--suave); letter-spacing: 1px; }
+
+    /* Gráficas sin bibliotecas externas */
+    .graficas { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .grafica-titulo {
+      margin: 0 0 16px; font-size: 12px; text-transform: uppercase;
+      letter-spacing: 2px; color: var(--magenta);
+    }
+    .donut {
+      width: 184px; height: 184px; margin: 0 auto; border-radius: 50%;
+      display: grid; place-items: center; position: relative;
+      background: conic-gradient(rgba(0, 240, 255, 0.12) 0 100%);
+      box-shadow: 0 0 26px rgba(0, 240, 255, 0.22);
+    }
+    .donut::after {
+      content: ""; position: absolute; inset: 28px; border-radius: 50%;
+      background: #070b18; border: 1px solid var(--borde);
+    }
+    .donut-centro { position: relative; z-index: 1; text-align: center; }
+    .donut-centro strong { display: block; font-size: 15px; color: var(--lima); }
+    .donut-centro small { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--suave); }
+    .leyenda { display: grid; gap: 8px; margin-top: 20px; font-size: 12px; }
+    .leyenda-item { display: grid; grid-template-columns: 12px 1fr auto auto; gap: 9px; align-items: center; }
+    .punto { width: 10px; height: 10px; background: currentColor; box-shadow: 0 0 9px currentColor; }
+    .leyenda-categoria { text-transform: capitalize; color: var(--texto); }
+    .leyenda-monto { color: var(--lima); font-variant-numeric: tabular-nums; }
+    .leyenda-porcentaje { color: var(--suave); min-width: 42px; text-align: right; }
+    .barras-grafica {
+      display: flex; align-items: flex-end; justify-content: space-around;
+      gap: 10px; height: 226px; padding-top: 12px;
+    }
+    .columna { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; }
+    .columna-valor { font-size: 10px; color: var(--lima); font-variant-numeric: tabular-nums; }
+    .columna-barra {
+      width: 100%; max-width: 44px; min-height: 2px;
+      background: linear-gradient(180deg, var(--cian), var(--magenta));
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.5);
+    }
+    .columna-etiqueta { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--suave); text-align: center; }
+
     @media (prefers-reduced-motion: reduce) {
       h1 { animation: none; }
       button { transition: none; }
@@ -224,10 +292,12 @@
       .resumen { grid-template-columns: 1fr 1fr; }
       .formulario { grid-template-columns: 1fr 1fr; }
       .formulario button { grid-column: 1 / -1; }
+      .graficas { grid-template-columns: 1fr; }
     }
     @media (max-width: 600px) {
       .resumen, .formulario { grid-template-columns: 1fr; }
       .barra-fila { grid-template-columns: 90px 1fr 46px; }
+      .gasto-item { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -298,29 +368,44 @@
       </form>
     </section>
 
-    <section class="tarjeta">
+    <section class="tarjeta seccion-datos">
       <div class="encabezado-tarjeta">
         <div>
           <h2>Registros en la red</h2>
           <p class="nota">Edita o elimina cualquier movimiento detectado.</p>
         </div>
-        <div class="buscador">
-          <input id="buscador" type="search" placeholder="Buscar por descripción..." aria-label="Buscar gastos">
+        <div class="controles-datos">
+          <div class="buscador">
+            <input id="buscador" type="search" placeholder="Buscar por descripción..." aria-label="Buscar gastos">
+          </div>
+          <button id="alternar-panel" class="secundario compacto" type="button" aria-expanded="true" aria-controls="panel-datos">Cerrar</button>
         </div>
       </div>
-      <div class="tabla-responsiva">
-        <table>
-          <thead>
-            <tr>
-              <th>Descripción</th>
-              <th>Categoría</th>
-              <th>Fecha</th>
-              <th>Monto</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody id="cuerpo-tabla"></tbody>
-        </table>
+      <div id="panel-datos">
+        <div class="pestanas" role="tablist" aria-label="Vistas de gastos">
+          <button class="pestana activa" type="button" role="tab" aria-selected="true" aria-controls="vista-gastos" data-tab="gastos">Gastos</button>
+          <button class="pestana" type="button" role="tab" aria-selected="false" aria-controls="vista-graficas" data-tab="graficas">Gráficas</button>
+        </div>
+
+        <div id="vista-gastos" class="vista" role="tabpanel">
+          <div id="lista-gastos" class="lista-gastos"></div>
+        </div>
+
+        <div id="vista-graficas" class="vista oculto" role="tabpanel">
+          <div class="graficas">
+            <div>
+              <h3 class="grafica-titulo">Distribución por categoría</h3>
+              <div id="donut" class="donut">
+                <div class="donut-centro"><strong id="donut-total">0,00</strong><small>total filtrado</small></div>
+              </div>
+              <div id="leyenda" class="leyenda"></div>
+            </div>
+            <div>
+              <h3 class="grafica-titulo">Comparación de montos</h3>
+              <div id="barras-grafica" class="barras-grafica"></div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </div>
@@ -369,7 +454,13 @@
     const aviso = document.getElementById("aviso");
     const formulario = document.getElementById("formulario-gasto");
     const formularioEdicion = document.getElementById("formulario-edicion");
-    const cuerpoTabla = document.getElementById("cuerpo-tabla");
+    const listaGastos = document.getElementById("lista-gastos");
+    const panelDatos = document.getElementById("panel-datos");
+    const alternarPanel = document.getElementById("alternar-panel");
+    const donut = document.getElementById("donut");
+    const donutTotal = document.getElementById("donut-total");
+    const leyenda = document.getElementById("leyenda");
+    const barrasGrafica = document.getElementById("barras-grafica");
     const buscador = document.getElementById("buscador");
     const modal = document.getElementById("modal");
     const fechaActual = document.getElementById("fecha");
@@ -380,6 +471,13 @@
     });
 
     const estado = { gastos: [], editandoId: null };
+    const COLORES = {
+      comida: "#c6ff00",
+      transporte: "#00f0ff",
+      estudio: "#ff2bd6",
+      ocio: "#ff8ad8",
+      otros: "#9bb5cc"
+    };
     let temporizadorBusqueda = null;
     let temporizadorAviso = null;
 
@@ -469,36 +567,135 @@
       });
     }
 
-    // Clase CSS de cada categoría para colorear la etiqueta de la tabla.
+    // Clase CSS de cada categoría para colorear la etiqueta.
     function claseCategoria(categoria) {
       const permitidas = ["comida", "transporte", "estudio", "ocio", "otros"];
       return permitidas.includes(categoria) ? "cat-" + categoria : "cat-otros";
     }
 
-    // Dibuja la tabla; todo dato variable pasa por escapeHtml.
-    function renderTabla(gastos) {
+    // Dibuja los gastos en tarjetas verticales; el texto siempre pasa por escapeHtml.
+    function renderLista(gastos) {
       if (gastos.length === 0) {
-        cuerpoTabla.innerHTML = '<tr><td class="vacio" colspan="5">No hay gastos que coincidan con la búsqueda.</td></tr>';
+        listaGastos.innerHTML = '<div class="lista-vacia">No hay gastos que coincidan con la búsqueda.</div>';
         return;
       }
-      cuerpoTabla.innerHTML = gastos.map((gasto) => `
-        <tr>
-          <td>
-            <span class="descripcion">${escapeHtml(gasto.descripcion)}</span>
-            <span class="id-gasto">#${escapeHtml(gasto.id)}</span>
-          </td>
-          <td><span class="chip ${claseCategoria(gasto.categoria)}">${escapeHtml(gasto.categoria)}</span></td>
-          <td>${escapeHtml(gasto.fecha)}</td>
-          <td class="monto">${escapeHtml(formatearNumero(gasto.monto))}</td>
-          <td>
-            <div class="acciones">
-              <button class="secundario compacto" type="button" data-accion="editar" data-id="${escapeHtml(gasto.id)}">Editar</button>
-              <button class="peligro compacto" type="button" data-accion="eliminar" data-id="${escapeHtml(gasto.id)}">Eliminar</button>
+      listaGastos.innerHTML = gastos.map((gasto) => `
+        <article class="gasto-item">
+          <div>
+            <div>
+              <span class="gasto-titulo">${escapeHtml(gasto.descripcion)}</span>
+              <span class="gasto-id">#${escapeHtml(gasto.id)}</span>
             </div>
-          </td>
-        </tr>
+            <div class="gasto-meta">
+              <span class="chip ${claseCategoria(gasto.categoria)}">${escapeHtml(gasto.categoria)}</span>
+              <span>${escapeHtml(gasto.fecha)}</span>
+            </div>
+          </div>
+          <div class="gasto-monto">${escapeHtml(formatearNumero(gasto.monto))}</div>
+          <div class="gasto-acciones">
+            <button class="secundario compacto" type="button" data-accion="editar" data-id="${escapeHtml(gasto.id)}">Editar</button>
+            <button class="peligro compacto" type="button" data-accion="eliminar" data-id="${escapeHtml(gasto.id)}">Eliminar</button>
+          </div>
+        </article>
       `).join("");
     }
+
+    // Suma los gastos visibles por categoría para alimentar las gráficas.
+    function totalesPorCategoria(gastos) {
+      const totales = { comida: 0, transporte: 0, estudio: 0, ocio: 0, otros: 0 };
+      gastos.forEach((gasto) => {
+        if (gasto.categoria in totales) {
+          totales[gasto.categoria] += Number(gasto.monto) || 0;
+        }
+      });
+      return totales;
+    }
+
+    // Dibuja una gráfica de dona y otra de barras con CSS puro (sin librerías).
+    function renderGraficas(gastos) {
+      const totales = totalesPorCategoria(gastos);
+      const total = Object.values(totales).reduce((suma, valor) => suma + valor, 0);
+      const entradas = Object.entries(totales);
+      const maximo = Math.max(...entradas.map(([, valor]) => valor), 0);
+
+      donutTotal.textContent = formatearNumero(total);
+      if (total > 0) {
+        let inicio = 0;
+        const segmentos = [];
+        entradas.forEach(([categoria, valor]) => {
+          if (valor <= 0) return;
+          const fin = inicio + (valor / total) * 100;
+          segmentos.push(`${COLORES[categoria]} ${inicio.toFixed(2)}% ${fin.toFixed(2)}%`);
+          inicio = fin;
+        });
+        donut.style.background = `conic-gradient(${segmentos.join(", ")})`;
+      } else {
+        donut.style.background = "conic-gradient(rgba(0, 240, 255, 0.12) 0 100%)";
+      }
+
+      leyenda.replaceChildren();
+      entradas.forEach(([categoria, valor]) => {
+        const fila = document.createElement("div");
+        fila.className = "leyenda-item";
+
+        const punto = document.createElement("span");
+        punto.className = "punto";
+        punto.style.color = COLORES[categoria];
+        const nombre = document.createElement("span");
+        nombre.className = "leyenda-categoria";
+        nombre.textContent = categoria;
+        const monto = document.createElement("span");
+        monto.className = "leyenda-monto";
+        monto.textContent = formatearNumero(valor);
+        const porcentaje = document.createElement("span");
+        porcentaje.className = "leyenda-porcentaje";
+        porcentaje.textContent = total > 0 ? ((valor / total) * 100).toFixed(1) + "%" : "0%";
+
+        fila.append(punto, nombre, monto, porcentaje);
+        leyenda.appendChild(fila);
+      });
+
+      barrasGrafica.replaceChildren();
+      entradas.forEach(([categoria, valor]) => {
+        const columna = document.createElement("div");
+        columna.className = "columna";
+
+        const etiquetaValor = document.createElement("span");
+        etiquetaValor.className = "columna-valor";
+        etiquetaValor.textContent = valor > 0 ? formatearNumero(valor) : "—";
+        const barra = document.createElement("div");
+        barra.className = "columna-barra";
+        barra.style.height = maximo > 0 ? Math.max((valor / maximo) * 72, 1) + "%" : "2px";
+        const etiqueta = document.createElement("span");
+        etiqueta.className = "columna-etiqueta";
+        etiqueta.textContent = categoria.slice(0, 6);
+
+        columna.append(etiquetaValor, barra, etiqueta);
+        barrasGrafica.appendChild(columna);
+      });
+    }
+
+    // Cambia entre las pestañas Gastos y Gráficas.
+    function activarPestana(nombre) {
+      document.querySelectorAll(".pestana").forEach((boton) => {
+        const activo = boton.dataset.tab === nombre;
+        boton.classList.toggle("activa", activo);
+        boton.setAttribute("aria-selected", String(activo));
+      });
+      document.getElementById("vista-gastos").classList.toggle("oculto", nombre !== "gastos");
+      document.getElementById("vista-graficas").classList.toggle("oculto", nombre !== "graficas");
+    }
+
+    // Abre o cierra el panel completo de datos y gráficas.
+    alternarPanel.addEventListener("click", () => {
+      const cerrado = panelDatos.classList.toggle("cerrado");
+      alternarPanel.setAttribute("aria-expanded", String(!cerrado));
+      alternarPanel.textContent = cerrado ? "Abrir" : "Cerrar";
+    });
+
+    document.querySelectorAll(".pestana").forEach((boton) => {
+      boton.addEventListener("click", () => activarPestana(boton.dataset.tab));
+    });
 
     // Consulta la lista (con filtro) y el resumen, y actualiza la interfaz.
     async function cargarDatos() {
@@ -509,7 +706,8 @@
           pedir("/resumen")
         ]);
         estado.gastos = gastos;
-        renderTabla(gastos);
+        renderLista(gastos);
+        renderGraficas(gastos);
         renderResumen(resumen);
       } catch (error) {
         mostrarAviso(error.message, "error");
@@ -608,8 +806,8 @@
       }
     }
 
-    // Un solo controlador para los botones de la tabla.
-    cuerpoTabla.addEventListener("click", (evento) => {
+    // Un solo controlador para los botones de la lista vertical.
+    listaGastos.addEventListener("click", (evento) => {
       const boton = evento.target.closest("button[data-accion]");
       if (!boton) return;
       if (boton.dataset.accion === "editar") abrirEdicion(boton.dataset.id);
