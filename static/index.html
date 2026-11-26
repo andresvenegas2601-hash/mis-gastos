@@ -84,6 +84,21 @@
     }
     .campo-moneda select { min-width: 230px; font-size: 12px; }
 
+    /* Apartado de usuario */
+    .seccion-usuario { margin-bottom: 24px; }
+    .formulario-login {
+      display: grid; grid-template-columns: 1fr 1fr auto auto;
+      gap: 14px; align-items: end;
+    }
+    .estado-usuario {
+      padding: 9px 12px; font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 1.5px; color: var(--suave); border: 1px solid var(--suave);
+    }
+    .estado-usuario.activo {
+      color: var(--lima); border-color: var(--lima);
+      box-shadow: 0 0 14px rgba(198, 255, 0, 0.25);
+    }
+
     /* Paneles y resumen */
     .tarjeta {
       position: relative; overflow: hidden;
@@ -158,6 +173,7 @@
     }
     button:hover { transform: translateY(-1px); }
     button:active { transform: translateY(0); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
     .primario {
       color: #04121a; background: var(--cian); box-shadow: 0 0 18px rgba(0, 240, 255, 0.45);
     }
@@ -299,12 +315,14 @@
       .resumen { grid-template-columns: 1fr 1fr; }
       .formulario { grid-template-columns: 1fr 1fr; }
       .formulario button { grid-column: 1 / -1; }
+      .formulario-login { grid-template-columns: 1fr 1fr; }
       .graficas { grid-template-columns: 1fr; }
     }
     @media (max-width: 600px) {
       .resumen, .formulario { grid-template-columns: 1fr; }
       .barra-fila { grid-template-columns: 90px 1fr 46px; }
       .gasto-item { grid-template-columns: 1fr; }
+      .formulario-login { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -328,6 +346,28 @@
     </header>
 
     <div id="aviso" class="aviso oculto" role="status" aria-live="polite"></div>
+
+    <section class="tarjeta seccion-usuario">
+      <div class="encabezado-tarjeta">
+        <div>
+          <h2>Acceso de usuario</h2>
+          <p class="nota">Inicia sesión para identificarte. Usuario de prueba: <strong>demo</strong> / <strong>1234</strong>.</p>
+        </div>
+        <span id="usuario-estado" class="estado-usuario">Sin sesión</span>
+      </div>
+      <form id="formulario-login" class="formulario-login" novalidate>
+        <div class="campo">
+          <label for="usuario">Usuario</label>
+          <input id="usuario" name="usuario" type="text" autocomplete="username" placeholder="demo" required>
+        </div>
+        <div class="campo">
+          <label for="contrasena">Contraseña</label>
+          <input id="contrasena" name="contrasena" type="password" autocomplete="current-password" placeholder="1234" required>
+        </div>
+        <button class="primario" type="submit">Entrar</button>
+        <button id="cerrar-sesion" class="secundario" type="button">Salir</button>
+      </form>
+    </section>
 
     <section class="resumen" aria-label="Resumen de gastos">
       <div class="tarjeta tarjeta-resumen">
@@ -478,6 +518,9 @@
     const modal = document.getElementById("modal");
     const fechaActual = document.getElementById("fecha");
     const selectorMoneda = document.getElementById("moneda");
+    const formularioLogin = document.getElementById("formulario-login");
+    const usuarioEstado = document.getElementById("usuario-estado");
+    const cerrarSesion = document.getElementById("cerrar-sesion");
 
     const formatoNumero = new Intl.NumberFormat("es-ES", {
       minimumFractionDigits: 2,
@@ -485,7 +528,7 @@
     });
     let formateador = formatoNumero;
 
-    const estado = { gastos: [], resumen: null, editandoId: null, moneda: "" };
+    const estado = { gastos: [], resumen: null, editandoId: null, moneda: "", usuario: null };
     const COLORES = {
       comida: "#c6ff00",
       transporte: "#00f0ff",
@@ -587,6 +630,29 @@
       aviso.className = "aviso " + tipo;
       clearTimeout(temporizadorAviso);
       temporizadorAviso = setTimeout(() => aviso.classList.add("oculto"), 5000);
+    }
+
+    // Refleja en la interfaz si hay un usuario autenticado.
+    function actualizarEstadoUsuario() {
+      if (estado.usuario) {
+        usuarioEstado.textContent = "Sesión: " + estado.usuario.usuario;
+        usuarioEstado.classList.add("activo");
+        cerrarSesion.disabled = false;
+      } else {
+        usuarioEstado.textContent = "Sin sesión";
+        usuarioEstado.classList.remove("activo");
+        cerrarSesion.disabled = true;
+      }
+    }
+
+    // Consulta al servidor si la cookie de sesión sigue vigente.
+    async function verificarSesion() {
+      try {
+        estado.usuario = await pedir("/usuario");
+      } catch (error) {
+        estado.usuario = null;
+      }
+      actualizarEstadoUsuario();
     }
 
     // Único punto de acceso a la API: convierte errores HTTP en excepciones legibles.
@@ -829,6 +895,38 @@
       setTimeout(() => { fechaActual.value = fechaHoy(); }, 0);
     });
 
+    // Envía usuario y contraseña a /api/login.
+    formularioLogin.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      try {
+        const datos = await pedir("/login", {
+          method: "POST",
+          body: JSON.stringify({
+            usuario: document.getElementById("usuario").value.trim(),
+            contrasena: document.getElementById("contrasena").value
+          })
+        });
+        estado.usuario = { usuario: datos.usuario };
+        document.getElementById("contrasena").value = "";
+        actualizarEstadoUsuario();
+        mostrarAviso("Sesión iniciada correctamente.", "exito");
+      } catch (error) {
+        mostrarAviso(error.message, "error");
+      }
+    });
+
+    // Cierra la sesión y caduca la cookie.
+    cerrarSesion.addEventListener("click", async () => {
+      try {
+        await pedir("/logout", { method: "POST" });
+        estado.usuario = null;
+        actualizarEstadoUsuario();
+        mostrarAviso("Sesión cerrada correctamente.", "exito");
+      } catch (error) {
+        mostrarAviso(error.message, "error");
+      }
+    });
+
     // Abre la ventana emergente con los datos del gasto elegido.
     async function abrirEdicion(id) {
       try {
@@ -908,6 +1006,7 @@
     selectorMoneda.addEventListener("change", (evento) => aplicarMoneda(evento.target.value));
     fechaActual.value = fechaHoy();
     poblarMonedas();
+    verificarSesion();
     cargarDatos();
   </script>
 </body>

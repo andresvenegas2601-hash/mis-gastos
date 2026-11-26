@@ -21,6 +21,8 @@ No hay que instalar nada: no se usa `pip install`.
 
 El selector **Moneda** cambia el símbolo y el formato de todos los importes (dólares, pesos y todas las divisas ISO que reconozca el navegador). No convierte los montos ni consulta tasas de cambio; la elección se recuerda en el navegador.
 
+Hay un apartado **Acceso de usuario** con casillas de usuario y contraseña. El usuario de demostración es `demo` / `1234`. Las contraseñas se guardan hasheadas con PBKDF2 (biblioteca estándar) y la sesión se mantiene en una cookie `HttpOnly`; al reiniciar el servidor las sesiones se pierden.
+
 ## Ver en GitHub y ejecutar desde Visual Studio Code
 
 Repositorio público: <https://github.com/andresvenegas2601-hash/mis-gastos>
@@ -43,7 +45,8 @@ libre, por lo que no modifican tus datos reales.
 | Archivo | Función |
 | --- | --- |
 | `database.py` | Crea `datos.db`, la tabla `gastos` y carga los ejemplos. |
-| `services.py` | Validaciones, operaciones CRUD y resumen. Usa SQL con `?`. |
+| `services.py` | Validaciones, operaciones CRUD, usuarios y resumen. Usa SQL con `?`. |
+| `seguridad.py` | Hash PBKDF2 y comparación segura de contraseñas. |
 | `app.py` | Servidor HTTP: página en `/` y API REST en `/api`. |
 | `static/index.html` | Interfaz cyberpunk: formulario, búsqueda, resumen, selector de moneda y panel plegable con pestañas **Gastos** (lista vertical) y **Gráficas** (dona y barras). |
 | `test_app.py` | Pruebas de servicios y de la API con `unittest`. |
@@ -59,13 +62,16 @@ libre, por lo que no modifican tus datos reales.
 | `fecha` | texto | Fecha válida en formato `AAAA-MM-DD`. |
 
 Los errores de validación devuelven `400` con un mensaje en español; cuando un
-registro no existe se devuelve `404`.
+registro no existe se devuelve `404`, y cuando no hay sesión activa, `401`.
 
 ## Rutas de la API
 
 | Método | Ruta | Descripción |
 | --- | --- | --- |
 | `GET` | `/api/salud` | Comprueba que el servidor funciona. |
+| `POST` | `/api/login` | Verifica usuario/contraseña y abre la sesión. |
+| `POST` | `/api/logout` | Cierra la sesión y caduca la cookie. |
+| `GET` | `/api/usuario` | Devuelve el usuario activo; responde `401` si no hay sesión. |
 | `GET` | `/api/gastos` | Lista todos los gastos. |
 | `GET` | `/api/gastos?buscar=texto` | Lista los gastos cuya descripción contiene el texto. |
 | `POST` | `/api/gastos` | Crea un gasto con un objeto JSON en el cuerpo. |

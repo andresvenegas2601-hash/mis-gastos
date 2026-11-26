@@ -1,12 +1,15 @@
 """Capa de datos de Mis Gastos.
 
-Se encarga únicamente de crear el archivo SQLite, la tabla ``gastos`` y de
-devolver conexiones configuradas. Las reglas de negocio viven en ``services.py``.
+Se encarga únicamente de crear el archivo SQLite, las tablas ``gastos`` y
+``usuarios``, y de devolver conexiones configuradas. Las reglas de negocio
+viven en ``services.py``.
 """
 
 from contextlib import closing
 from pathlib import Path
 import sqlite3
+
+import seguridad
 
 # Ruta por defecto: datos.db junto a este archivo.
 RUTA_DB = Path(__file__).with_name("datos.db")
@@ -20,6 +23,10 @@ GASTOS_EJEMPLO = (
     ("Boleto de bus", 3200.0, "transporte", "2026-01-16"),
     ("Curso de Python", 45000.0, "estudio", "2026-01-18"),
 )
+
+# Usuario de demostración que se crea solo si la tabla está vacía.
+USUARIO_DEMO = "demo"
+CONTRASENA_DEMO = "1234"
 
 
 def conectar(ruta=None):
@@ -65,5 +72,28 @@ def iniciar_db(ruta=None):
                 VALUES (?, ?, ?, ?)
                 """,
                 GASTOS_EJEMPLO,
+            )
+
+        conexion.execute(
+            """
+            CREATE TABLE IF NOT EXISTS usuarios (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                usuario TEXT NOT NULL UNIQUE,
+                contrasena_hash TEXT NOT NULL,
+                sal TEXT NOT NULL
+            )
+            """
+        )
+        cantidad_usuarios = conexion.execute(
+            "SELECT COUNT(*) FROM usuarios"
+        ).fetchone()[0]
+        if cantidad_usuarios == 0:
+            sal, hash_contrasena = seguridad.generar_hash(CONTRASENA_DEMO)
+            conexion.execute(
+                """
+                INSERT INTO usuarios (usuario, contrasena_hash, sal)
+                VALUES (?, ?, ?)
+                """,
+                (USUARIO_DEMO, hash_contrasena, sal),
             )
         conexion.commit()

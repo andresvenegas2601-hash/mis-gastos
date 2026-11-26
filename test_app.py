@@ -146,6 +146,40 @@ class TestServicios(BaseTemporal):
         self.assertEqual(resumen["por_categoria"]["transporte"], 50.0)
         self.assertEqual(resumen["por_categoria"]["estudio"], 0.0)
 
+    def test_usuario_demo_e_inicio_de_sesion(self):
+        usuario = services.iniciar_sesion(
+            {"usuario": "demo", "contrasena": "1234"}, self.conexion
+        )
+        self.assertEqual(set(usuario.keys()), {"id", "usuario"})
+        self.assertEqual(usuario["usuario"], "demo")
+
+        with self.assertRaises(ValueError) as contexto:
+            services.iniciar_sesion(
+                {"usuario": "demo", "contrasena": "incorrecta"}, self.conexion
+            )
+        self.assertIn("incorrectos", str(contexto.exception))
+
+    def test_crear_usuario_y_duplicado(self):
+        creado = services.crear_usuario(
+            {"usuario": "Ana.Perez", "contrasena": "segura123"}, self.conexion
+        )
+        self.assertEqual(creado["usuario"], "ana.perez")
+        self.assertEqual(set(creado.keys()), {"id", "usuario"})
+
+        with self.assertRaises(ValueError):
+            services.crear_usuario(
+                {"usuario": "ana.perez", "contrasena": "otra1234"}, self.conexion
+            )
+        with self.assertRaises(ValueError):
+            services.crear_usuario(
+                {"usuario": "ab", "contrasena": "1234"}, self.conexion
+            )
+
+        sesion = services.iniciar_sesion(
+            {"usuario": "ana.perez", "contrasena": "segura123"}, self.conexion
+        )
+        self.assertEqual(sesion["id"], creado["id"])
+
 
 class TestAPI(unittest.TestCase):
     """Pruebas de la API levantando el servidor en un puerto libre."""
@@ -153,6 +187,7 @@ class TestAPI(unittest.TestCase):
     def setUp(self):
         self.temporal = tempfile.TemporaryDirectory()
         self.ruta_db = Path(self.temporal.name) / "api.db"
+        self.cookie = None
         self.servidor = app.crear_servidor("127.0.0.1", 0, self.ruta_db)
         self.servidor.silenciar_logs = True
         self.puerto = self.servidor.server_address[1]
@@ -168,7 +203,11 @@ class TestAPI(unittest.TestCase):
     def pedir(self, metodo, ruta, datos=None):
         """Hace una petición y devuelve (código, cuerpo JSON)."""
         cuerpo = json.dumps(datos).encode("utf-8") if datos is not None else None
-        cabeceras = {"Content-Type": "application/json"} if cuerpo else {}
+        cabeceras = {}
+        if cuerpo:
+            cabeceras["Content-Type"] = "application/json"
+        if self.cookie:
+            cabeceras["Cookie"] = self.cookie
         peticion = Request(
             f"http://127.0.0.1:{self.puerto}{ruta}",
             data=cuerpo,
@@ -177,10 +216,43 @@ class TestAPI(unittest.TestCase):
         )
         try:
             with urlopen(peticion, timeout=5) as respuesta:
+                nueva_cookie = respuesta.headers.get("Set-Cookie")
+                if nueva_cookie:
+                    self.cookie = nueva_cookie.split(";")[0]
                 return respuesta.status, json.loads(respuesta.read().decode("utf-8"))
         except HTTPError as error:
             with error:
                 return error.code, json.loads(error.read().decode("utf-8"))
+
+    def test_login_y_sesion(self):
+        estado, error = self.pedir("GET", "/api/usuario")
+        self.assertEqual(estado, 401)
+        self.assertIn("sesión", error["error"])
+
+        estado, datos = self.pedir(
+            "POST", "/api/login", {"usuario": "demo", "contrasena": "1234"}
+        )
+        self.assertEqual(estado, 200)
+        self.assertEqual(datos["usuario"], "demo")
+        self.assertIsNotNone(self.cookie)
+
+        estado, datos = self.pedir("GET", "/api/usuario")
+        self.assertEqual(estado, 200)
+        self.assertEqual(datos["usuario"], "demo")
+
+        estado, datos = self.pedir("POST", "/api/logout")
+        self.assertEqual(estado, 200)
+        self.assertTrue(datos["sesion_cerrada"])
+
+        estado, error = self.pedir("GET", "/api/usuario")
+        self.assertEqual(estado, 401)
+
+    def test_login_invalido(self):
+        estado, error = self.pedir(
+            "POST", "/api/login", {"usuario": "demo", "contrasena": "incorrecta"}
+        )
+        self.assertEqual(estado, 400)
+        self.assertIn("incorrectos", error["error"])
 
     def test_salud(self):
         estado, datos = self.pedir("GET", "/api/salud")

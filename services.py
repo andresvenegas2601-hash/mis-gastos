@@ -9,12 +9,16 @@ import math
 import re
 
 import database
+import seguridad
 
 # Campos obligatorios de la entidad Gasto.
 CAMPOS = ("descripcion", "monto", "categoria", "fecha")
 
 # Formato estricto AAAA-MM-DD.
 PATRON_FECHA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+# Usuarios permitidos: letras, números, punto, guion y guion bajo.
+PATRON_USUARIO = re.compile(r"^[A-Za-z0-9._-]{3,30}$")
 
 
 def _formatear(fila):
@@ -255,6 +259,104 @@ def resumen(conexion=None):
             "cantidad": cantidad,
             "por_categoria": por_categoria,
         }
+    finally:
+        if propia:
+            conexion.close()
+
+
+def validar_usuario(valor):
+    """Valida el nombre de usuario y lo normaliza a minúsculas."""
+    if not isinstance(valor, str) or not PATRON_USUARIO.fullmatch(valor.strip()):
+        raise ValueError(
+            "El usuario debe tener entre 3 y 30 caracteres "
+            "(letras, números, punto, guion o guion bajo)."
+        )
+    return valor.strip().lower()
+
+
+def validar_contrasena(valor):
+    """Valida que la contraseña tenga al menos 4 caracteres."""
+    if not isinstance(valor, str) or len(valor.strip()) < 4:
+        raise ValueError("La contraseña debe tener al menos 4 caracteres.")
+    return valor.strip()
+
+
+def _formatear_usuario(fila):
+    """Devuelve los datos públicos del usuario, sin hash ni sal."""
+    return {"id": fila["id"], "usuario": fila["usuario"]}
+
+
+def crear_usuario(datos, conexion=None):
+    """Registra un usuario guardando solo su sal y hash de contraseña."""
+    if not isinstance(datos, dict):
+        raise ValueError("Los datos del usuario deben ser un objeto JSON.")
+    usuario = validar_usuario(datos.get("usuario"))
+    contrasena = validar_contrasena(datos.get("contrasena"))
+
+    propia = conexion is None
+    conexion = conexion if conexion is not None else database.conectar()
+    try:
+        existe = conexion.execute(
+            "SELECT id FROM usuarios WHERE usuario = ?", (usuario,)
+        ).fetchone()
+        if existe is not None:
+            raise ValueError("Ya existe un usuario con ese nombre.")
+
+        sal, hash_contrasena = seguridad.generar_hash(contrasena)
+        cursor = conexion.execute(
+            """
+            INSERT INTO usuarios (usuario, contrasena_hash, sal)
+            VALUES (?, ?, ?)
+            """,
+            (usuario, hash_contrasena, sal),
+        )
+        conexion.commit()
+        return obtener_usuario(cursor.lastrowid, conexion)
+    finally:
+        if propia:
+            conexion.close()
+
+
+def obtener_usuario(identificador, conexion=None):
+    """Devuelve un usuario por id o lanza ``LookupError`` si no existe."""
+    id_valido = validar_id(identificador)
+    propia = conexion is None
+    conexion = conexion if conexion is not None else database.conectar()
+    try:
+        fila = conexion.execute(
+            "SELECT id, usuario FROM usuarios WHERE id = ?", (id_valido,)
+        ).fetchone()
+        if fila is None:
+            raise LookupError(f"No existe un usuario con id {id_valido}.")
+        return _formatear_usuario(fila)
+    finally:
+        if propia:
+            conexion.close()
+
+
+def iniciar_sesion(datos, conexion=None):
+    """Verifica usuario y contraseña; devuelve los datos públicos del usuario."""
+    if not isinstance(datos, dict):
+        raise ValueError("Los datos de acceso deben ser un objeto JSON.")
+    usuario = validar_usuario(datos.get("usuario"))
+    contrasena = validar_contrasena(datos.get("contrasena"))
+
+    propia = conexion is None
+    conexion = conexion if conexion is not None else database.conectar()
+    try:
+        fila = conexion.execute(
+            """
+            SELECT id, usuario, contrasena_hash, sal
+            FROM usuarios
+            WHERE usuario = ?
+            """,
+            (usuario,),
+        ).fetchone()
+        if fila is None or not seguridad.verificar_contrasena(
+            contrasena, fila["sal"], fila["contrasena_hash"]
+        ):
+            raise ValueError("Usuario o contraseña incorrectos.")
+        return _formatear_usuario(fila)
     finally:
         if propia:
             conexion.close()

@@ -1,13 +1,17 @@
 """Servidor web de Mis Gastos.
 
-Solo se encarga de HTTP: rutas, códigos de estado, JSON y HTML. Las validaciones
-y las operaciones con datos están en ``services.py``.
+Solo se encarga de HTTP: rutas, códigos de estado, JSON, HTML y la cookie de
+sesión. Las validaciones y las operaciones con datos están en ``services.py``.
 """
 
 from contextlib import closing
+from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
+import secrets
+import threading
+import time
 from urllib.parse import parse_qs, urlsplit
 
 import database
@@ -17,6 +21,12 @@ HOST = "127.0.0.1"
 PUERTO = 8000
 RUTA_INDEX = Path(__file__).with_name("static").joinpath("index.html")
 LIMITE_CUERPO = 1_000_000
+
+# Sesiones en memoria: se pierden al reiniciar el servidor (es una demo).
+NOMBRE_COOKIE = "mis_gastos_sesion"
+DURACION_SESION = 8 * 60 * 60
+SESIONES = {}
+BLOQUEO_SESIONES = threading.Lock()
 
 
 class ManejadorGastos(BaseHTTPRequestHandler):
@@ -37,6 +47,9 @@ class ManejadorGastos(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(cuerpo)))
         self.send_header("Cache-Control", "no-store")
+        if getattr(self, "_cookie_pendiente", None):
+            self.send_header("Set-Cookie", self._cookie_pendiente)
+            self._cookie_pendiente = None
         self.end_headers()
         self.wfile.write(cuerpo)
 
@@ -70,9 +83,78 @@ class ManejadorGastos(BaseHTTPRequestHandler):
             raise ValueError("El cuerpo debe ser un objeto JSON.")
         return datos
 
+    def _leer_token(self):
+        """Extrae el token de sesión de la cookie de la petición."""
+        cookie = SimpleCookie()
+        cookie.load(self.headers.get("Cookie", ""))
+        morsel = cookie.get(NOMBRE_COOKIE)
+        return morsel.value if morsel else None
+
+    def _usuario_actual(self, conexion):
+        """Devuelve el usuario de la sesión activa, o ``None`` si no hay."""
+        token = self._leer_token()
+        if not token:
+            return None
+        with BLOQUEO_SESIONES:
+            sesion = SESIONES.get(token)
+            if sesion is None:
+                return None
+            if sesion["expira"] < time.time():
+                SESIONES.pop(token, None)
+                return None
+            id_usuario = sesion["usuario_id"]
+        try:
+            return services.obtener_usuario(id_usuario, conexion)
+        except LookupError:
+            return None
+
+    def _abrir_sesion(self, id_usuario):
+        """Genera un token, lo guarda y prepara la cookie de respuesta."""
+        token = secrets.token_urlsafe(32)
+        with BLOQUEO_SESIONES:
+            SESIONES[token] = {
+                "usuario_id": id_usuario,
+                "expira": time.time() + DURACION_SESION,
+            }
+        self._cookie_pendiente = (
+            f"{NOMBRE_COOKIE}={token}; Max-Age={DURACION_SESION}; "
+            "Path=/; HttpOnly; SameSite=Lax"
+        )
+
+    def _cerrar_sesion(self):
+        """Elimina la sesión actual y caduca la cookie."""
+        token = self._leer_token()
+        if token:
+            with BLOQUEO_SESIONES:
+                SESIONES.pop(token, None)
+        self._cookie_pendiente = (
+            f"{NOMBRE_COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax"
+        )
+
     def _api(self, metodo, ruta, consulta):
         """Enruta las peticiones de la API y devuelve (estado, datos)."""
         with closing(database.conectar(self.server.ruta_db)) as conexion:
+            if ruta == "/api/login":
+                if metodo == "POST":
+                    usuario = services.iniciar_sesion(self._leer_json(), conexion)
+                    self._abrir_sesion(usuario["id"])
+                    return 200, {"usuario": usuario["usuario"]}
+                return 405, {"error": "Método no permitido para /api/login."}
+
+            if ruta == "/api/logout":
+                if metodo == "POST":
+                    self._cerrar_sesion()
+                    return 200, {"sesion_cerrada": True}
+                return 405, {"error": "Método no permitido para /api/logout."}
+
+            if ruta == "/api/usuario":
+                if metodo == "GET":
+                    usuario = self._usuario_actual(conexion)
+                    if usuario is None:
+                        return 401, {"error": "No hay una sesión activa."}
+                    return 200, usuario
+                return 405, {"error": "Método no permitido para /api/usuario."}
+
             if ruta == "/api/salud":
                 if metodo == "GET":
                     return 200, {"estado": "ok", "app": "Mis Gastos"}
@@ -110,6 +192,7 @@ class ManejadorGastos(BaseHTTPRequestHandler):
 
     def _procesar(self, metodo):
         """Procesa una petición, convirtiendo errores en respuestas HTTP."""
+        self._cookie_pendiente = None
         partes = urlsplit(self.path)
         ruta = "/" + partes.path.strip("/")
         consulta = parse_qs(partes.query, keep_blank_values=True)
